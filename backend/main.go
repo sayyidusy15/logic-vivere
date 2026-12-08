@@ -53,7 +53,7 @@ func main() {
 		})
 	})
 
-	// 1. READ: Ambil semua data berita
+	// READ: Ambil semua data berita
 	r.GET("/news", func(c *gin.Context) {
 		var listNews []News
 		db.Order("id desc").Find(&listNews)
@@ -103,7 +103,12 @@ func main() {
 		c.JSON(200, news)
 	})
 
-
+	// 4. DELETE: Hapus data berita berdasarkan ID
+	r.DELETE("/news/:id", func(c *gin.Context) {
+		id := c.Param("id")
+		db.Delete(&News{}, id)
+		c.JSON(200, gin.H{"message": "Data berhasil dihapus"})
+	})
 
 
 	// jalanin server. 8080 sedang dipake container lain
