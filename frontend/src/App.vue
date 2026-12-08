@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 
 // state list data dari Spaceflight News API
 const articles = ref([])
+const editingId = ref(null)
 const isLoading = ref(false)
 
 // fugnsi button
@@ -35,6 +36,27 @@ function toggleCategory(cat) {
     form.value.category.splice(index, 1)
   }
 }
+// mode edit: isi form dengan data baris yang dipilih
+function startEdit(news) {
+  editingId.value = news.id
+  form.value = {
+    judul_berita: news.judul_berita,
+    tanggal_release: news.tanggal_release,
+    category: news.category ? news.category.split(', ') : [],
+    status: news.status
+  }
+}
+
+// Batal edit dan kosongkan form kembali
+function cancelEdit() {
+  editingId.value = null
+  form.value = {
+    judul_berita: '',
+    tanggal_release: '',
+    category: [],
+    status: 'Active'
+  }
+}
 
 // --------------
 const newsList = ref([])
@@ -63,13 +85,20 @@ async function saveNews() {
   const payload = {
     judul_berita: form.value.judul_berita,
     tanggal_release: form.value.tanggal_release,
-    category: form.value.category.join(', '), // Gabung array "POLITIK, KEUANGAN"
+    category: form.value.category.join(', '),
     status: form.value.status
   }
 
+  // Tentukan URL dan HTTP method berdasarkan apakah sedang edit atau tambah baru
+  const isEdit = editingId.value !== null
+  const url = isEdit
+    ? `http://localhost:8081/news/${editingId.value}`
+    : 'http://localhost:8081/news'
+  const method = isEdit ? 'PUT' : 'POST'
+
   try {
-    const response = await fetch('http://localhost:8081/news', {
-      method: 'POST',
+    const response = await fetch(url, {
+      method: method,
       headers: {
         'Content-Type': 'application/json'
       },
@@ -80,18 +109,10 @@ async function saveNews() {
       throw new Error('Gagal menyimpan data ke server')
     }
 
-    alert('Data berita berhasil disimpan ke MySQL!')
+    alert(isEdit ? 'Data berita berhasil diperbarui!' : 'Data berita berhasil disimpan ke MySQL!')
 
-    // Reset form setelah berhasil simpan
-    form.value = {
-      judul_berita: '',
-      tanggal_release: '',
-      category: [],
-      status: 'Active'
-    }
-
-    loadNews()
-
+    cancelEdit() // Reset form & kembalikan editingId ke null
+    loadNews()   // Refresh tabel
   } catch (error) {
     alert('Error: ' + error.message)
   }
@@ -123,7 +144,7 @@ async function deleteNews(id) {
   <div class="container">
     <h1>Test Logic Developer - Vivere Group</h1>
 
-    <!--DATA DARI SPACEFLIGHT NEWS -->
+    <!-- DATA DARI SPACEFLIGHT NEWS -->
     <section class="card">
       <h2>1. Data Spaceflight News API</h2>
       <button @click="loadArticles" :disabled="isLoading">
@@ -131,7 +152,6 @@ async function deleteNews(id) {
       </button>
 
       <table v-if="articles.length > 0" border="1" cellpadding="8" cellspacing="0">
-
         <thead>
           <tr>
             <th>id</th>
@@ -147,8 +167,7 @@ async function deleteNews(id) {
             <td>{{ item.title }}</td>
             <td>
               <img :src="item.image_url" alt="gambar" width="120" />
-            </td>
-            <td>
+              <br />
               <small>{{ item.image_url }}</small>
             </td>
             <td>
@@ -161,12 +180,12 @@ async function deleteNews(id) {
             </td>
           </tr>
         </tbody>
-
       </table>
+    </section>
 
-       <!-- FORM INPUT BERITA -->
+    <!-- FORM INPUT BERITA -->
     <section class="card">
-      <h2>2. Form Input Berita</h2>
+      <h2>{{ editingId ? '2. Edit Berita' : '2. Form Input Berita' }}</h2>
       <form @submit.prevent="saveNews">
         <div class="form-group">
           <label>Judul Berita</label>
@@ -179,7 +198,6 @@ async function deleteNews(id) {
         </div>
 
         <div class="form-group">
-          <label>Category</label>
           <label>Category (Klik untuk pilih / batal pilih)</label>
           <select v-model="form.category" multiple class="form-control" size="4">
             <option
@@ -203,7 +221,8 @@ async function deleteNews(id) {
           </label>
         </div>
 
-        <button type="submit">Simpan Berita</button>
+        <button type="submit">{{ editingId ? 'Update Berita' : 'Simpan Berita' }}</button>
+        <button v-if="editingId" type="button" class="btn-cancel" @click="cancelEdit">Batal</button>
       </form>
     </section>
 
@@ -232,15 +251,12 @@ async function deleteNews(id) {
             <td>{{ news.category }}</td>
             <td>{{ news.status }}</td>
             <td>
+              <button class="btn-edit" @click="startEdit(news)">Edit</button>
               <button class="btn-delete" @click="deleteNews(news.id)">Delete</button>
             </td>
           </tr>
         </tbody>
       </table>
-    </section>
-   
-    
-
     </section>
   </div>
 </template>
