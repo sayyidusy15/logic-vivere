@@ -52,3 +52,14 @@ th {
   font-weight: normal;
   margin-right: 16px;
 }
+
+/* btn edit dan delete */
+.btn-edit {
+  margin-right: 6px;
+}
+
+.btn-delete {
+  background-color: #d9534f;
+  color: white;
+  border: none;
+}
