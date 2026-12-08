@@ -9,6 +9,15 @@ import (
 	"gorm.io/gorm"
 )
 
+//tabel "news" di database MySQL
+type News struct {
+	ID             uint   `json:"id" gorm:"primaryKey"`
+	JudulBerita    string `json:"judul_berita"`
+	TanggalRelease string `json:"tanggal_release"`
+	Category       string `json:"category"`
+	Status         string `json:"status"`
+}
+
 func main() {
 	// koneksi ke database MySQL
 	dsn := "root:root123@tcp(127.0.0.1:3306)/vivere_db?charset=utf8mb4&parseTime=True&loc=Local"
@@ -17,10 +26,25 @@ func main() {
 		log.Fatal("gagal terhubung ke database:", err)
 	}
 	fmt.Println("berhasil terhubung")
-	_ = db
+	
+	// buat tabel "news" di mysql 
+	db.AutoMigrate(&News{})
 
 	// router Gin
 	r := gin.Default()
+
+	// CORS sederhana supaya Vue (port 5173) diizinkan akses Go (port 8081)
+	r.Use(func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+		c.Next()
+	})
 
 	//Route tes awal
 	r.GET("/", func(c *gin.Context) {
@@ -29,6 +53,14 @@ func main() {
 		})
 	})
 
-	//jalanin server. 8080 sedang dipake container lain
+	// 1. READ: Ambil semua data berita
+	r.GET("/news", func(c *gin.Context) {
+		var listNews []News
+		db.Order("id desc").Find(&listNews)
+		c.JSON(200, listNews)
+	})
+
+
+	// jalanin server. 8080 sedang dipake container lain
 	r.Run(":8081")
 }
