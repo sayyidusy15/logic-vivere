@@ -60,6 +60,20 @@ func main() {
 		c.JSON(200, listNews)
 	})
 
+	// Create
+	r.POST("/news", func(c *gin.Context){
+		var input News
+		// read json 
+		if err := c.ShouldBindJSON(&input); err != nil {
+			c.JSON(400, gin.H{"error": err.Error()})
+			return
+		}
+
+		// Simpan ke database MySQL
+		db.Create(&input)
+		c.JSON(200, input)
+	})
+
 
 	// jalanin server. 8080 sedang dipake container lain
 	r.Run(":8081")
