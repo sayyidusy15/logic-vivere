@@ -74,6 +74,37 @@ func main() {
 		c.JSON(200, input)
 	})
 
+	// Update editt data berita berdasarkan ID
+	r.PUT("/news/:id", func(c *gin.Context) {
+		id := c.Param("id")
+		var news News
+
+		// Cari dulu datanya di MySQL berdasarkan ID
+		if err := db.First(&news, id).Error; err != nil {
+			c.JSON(404, gin.H{"error": "Data tidak ditemukan"})
+			return
+		}
+
+		// Baca data perubahan dari request JSON
+		var input News
+		if err := c.ShouldBindJSON(&input); err != nil {
+			c.JSON(400, gin.H{"error": err.Error()})
+			return
+		}
+
+		// Timpa field lama dengan field baru
+		news.JudulBerita = input.JudulBerita
+		news.TanggalRelease = input.TanggalRelease
+		news.Category = input.Category
+		news.Status = input.Status
+
+		// Simpan perubahan ke database
+		db.Save(&news)
+		c.JSON(200, news)
+	})
+
+
+
 
 	// jalanin server. 8080 sedang dipake container lain
 	r.Run(":8081")
