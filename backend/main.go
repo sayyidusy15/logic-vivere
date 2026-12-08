@@ -103,7 +103,7 @@ func main() {
 		c.JSON(200, news)
 	})
 
-	// 4. DELETE: Hapus data berita berdasarkan ID
+	// delete berdasarkan ID
 	r.DELETE("/news/:id", func(c *gin.Context) {
 		id := c.Param("id")
 		db.Delete(&News{}, id)
